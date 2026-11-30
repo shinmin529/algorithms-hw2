@@ -1,5 +1,6 @@
 import unittest
 
+from src.hash_table import HashTable, LinearProbingHashTable
 from src.shortener import URLShortener
 
 
@@ -18,6 +19,37 @@ class URLShortenerTests(unittest.TestCase):
         self.assertEqual(second_code, "2")
         self.assertEqual(self.shortener.expand(first_code), first_url)
         self.assertEqual(self.shortener.expand(second_code), second_url)
+
+    def test_default_strategy_uses_separate_chaining(self):
+        shortener = URLShortener()
+
+        self.assertIsInstance(shortener._url_to_code, HashTable)
+        self.assertIsInstance(shortener._code_to_url, HashTable)
+
+    def test_both_strategies_shorten_and_expand_identically(self):
+        url = "https://example.com/path?query=value"
+        another_url = "http://example.org/"
+
+        for strategy, table_class in (
+            ("chaining", HashTable),
+            ("linear_probing", LinearProbingHashTable),
+        ):
+            with self.subTest(strategy=strategy):
+                shortener = URLShortener(strategy=strategy)
+
+                self.assertIsInstance(shortener._url_to_code, table_class)
+                self.assertIsInstance(shortener._code_to_url, table_class)
+                first_code = shortener.shorten(url)
+                self.assertEqual(first_code, "1")
+                self.assertEqual(shortener.shorten(url), first_code)
+                second_code = shortener.shorten(another_url)
+                self.assertEqual(second_code, "2")
+                self.assertEqual(shortener.expand(first_code), url)
+                self.assertEqual(shortener.expand(second_code), another_url)
+
+    def test_rejects_unsupported_strategy(self):
+        with self.assertRaisesRegex(ValueError, "Unsupported hash table strategy"):
+            URLShortener(strategy="unknown")
 
     def test_repeated_url_returns_its_original_code(self):
         url = "https://example.com/"
