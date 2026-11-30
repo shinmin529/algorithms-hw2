@@ -6,6 +6,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 from src.base62 import decode
+from src.hash_table import LinearProbingHashTable
 from src.shortener import URLShortener
 
 
@@ -170,6 +171,9 @@ class _ShortenerRequestHandler(BaseHTTPRequestHandler):
 
     def _table_page(self):
         table = self.server.shortener._url_to_code
+        if isinstance(table, LinearProbingHashTable):
+            return self._linear_probing_table_page(table)
+
         capacity = table.capacity
         sections = []
 
@@ -229,6 +233,69 @@ class _ShortenerRequestHandler(BaseHTTPRequestHandler):
 </html>
 """
 
+    def _linear_probing_table_page(self, table):
+        rows = []
+
+        for index, slot in enumerate(table._slots):
+            if slot is None:
+                rows.append(
+                    f'<tr><th scope="row">{index}</th>'
+                    '<td class="empty">Empty</td><td></td><td></td><td></td><td></td></tr>'
+                )
+                continue
+
+            if slot is table._TOMBSTONE:
+                rows.append(
+                    f'<tr><th scope="row">{index}</th>'
+                    '<td class="tombstone">Deleted (tombstone)</td>'
+                    '<td></td><td></td><td></td><td></td></tr>'
+                )
+                continue
+
+            key, value = slot
+            home_index = table._index_for(key)
+            probe_path = []
+            for offset in range(table.capacity):
+                probe_index = (home_index + offset) % table.capacity
+                probe_path.append(probe_index)
+                probe_slot = table._slots[probe_index]
+                if (
+                    probe_slot is not None
+                    and probe_slot is not table._TOMBSTONE
+                    and probe_slot[0] == key
+                ):
+                    break
+
+            rows.append(
+                f"""<tr>
+  <th scope="row">{index}</th>
+  <td>Occupied</td>
+  <td><code>{escape(key)}</code></td>
+  <td><code>{escape(value)}</code></td>
+  <td>{home_index}</td>
+  <td>{escape(" → ".join(map(str, probe_path)))}</td>
+</tr>"""
+            )
+
+        return """<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Linear probing hash table</title></head>
+<body>
+  <h1>Linear probing hash table</h1>
+  <p>Slot count: """ + str(table.capacity) + """</p>
+  <p>Stored entries: """ + str(table.size) + """</p>
+  <table>
+    <thead><tr><th>Slot index</th><th>Status</th><th>Key (URL)</th>
+      <th>Value (short code)</th><th>Home index</th><th>Probe path</th></tr></thead>
+    <tbody>""" + "\n".join(rows) + """</tbody>
+  </table>
+  <p>Probe paths list the slots examined from the key's home index through its
+  current slot. Empty slots and tombstones are shown distinctly.</p>
+  <p><a href="/">Back to URL shortener</a></p>
+</body>
+</html>
+"""
+
     def _send_html(self, status, content):
         body = content.encode("utf-8")
         self.send_response(status)
@@ -255,9 +322,18 @@ class ShortenerHTTPServer(HTTPServer):
 def main():
     parser = argparse.ArgumentParser(description="Run the URL shortener server")
     parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument(
+        "--strategy",
+        choices=("chaining", "linear_probing"),
+        default="chaining",
+        help="hash table implementation to use",
+    )
     args = parser.parse_args()
 
-    with ShortenerHTTPServer(("127.0.0.1", args.port), URLShortener()) as server:
+    with ShortenerHTTPServer(
+        ("127.0.0.1", args.port),
+        URLShortener(strategy=args.strategy),
+    ) as server:
         server.serve_forever()
 
 
