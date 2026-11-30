@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="560" viewBox="0 0 900 560">
+<style>text{font-family:Arial,sans-serif;font-size:14px;fill:#222}.grid{stroke:#ddd;stroke-width:1}.axis{stroke:#333;stroke-width:1.5}.success{stroke:#1769aa;fill:#1769aa}.failure{stroke:#d1495b;fill:#d1495b}.theory{stroke-dasharray:7 5;fill:none;stroke-width:2}.measured{fill:none;stroke-width:2.5}</style>
+<text x="450" y="25" text-anchor="middle" font-size="18">Hash-table probe cost vs. load factor</text>
+<line class="grid" x1="90" y1="470.0" x2="860" y2="470.0"/>
+<text x="78" y="475.0" text-anchor="end">0.00</text>
+<line class="grid" x1="90" y1="385.0" x2="860" y2="385.0"/>
+<text x="78" y="390.0" text-anchor="end">0.40</text>
+<line class="grid" x1="90" y1="300.0" x2="860" y2="300.0"/>
+<text x="78" y="305.0" text-anchor="end">0.80</text>
+<line class="grid" x1="90" y1="215.0" x2="860" y2="215.0"/>
+<text x="78" y="220.0" text-anchor="end">1.20</text>
+<line class="grid" x1="90" y1="130.0" x2="860" y2="130.0"/>
+<text x="78" y="135.0" text-anchor="end">1.60</text>
+<line class="grid" x1="90" y1="45.0" x2="860" y2="45.0"/>
+<text x="78" y="50.0" text-anchor="end">2.00</text>
+<line class="grid" x1="90.0" y1="45" x2="90.0" y2="470"/>
+<text x="90.0" y="494" text-anchor="middle">0.00</text>
+<line class="grid" x1="282.5" y1="45" x2="282.5" y2="470"/>
+<text x="282.5" y="494" text-anchor="middle">0.20</text>
+<line class="grid" x1="475.0" y1="45" x2="475.0" y2="470"/>
+<text x="475.0" y="494" text-anchor="middle">0.40</text>
+<line class="grid" x1="667.5" y1="45" x2="667.5" y2="470"/>
+<text x="667.5" y="494" text-anchor="middle">0.60</text>
+<line class="grid" x1="860.0" y1="45" x2="860.0" y2="470"/>
+<text x="860.0" y="494" text-anchor="middle">0.80</text>
+<line class="axis" x1="90" y1="45" x2="90" y2="470"/>
+<line class="axis" x1="90" y1="470" x2="860" y2="470"/>
+<text x="475.0" y="542" text-anchor="middle">Load factor (entries / buckets)</text>
+<text x="22" y="257.5" text-anchor="middle" transform="rotate(-90 22 257.5)">Average key comparisons</text>
+<polyline class="success theory" points="210.3,244.4 330.6,231.1 571.2,204.6 811.9,178.0"/>
+<circle class="success" cx="210.3" cy="244.4" r="4"/>
+<circle class="success" cx="330.6" cy="231.1" r="4"/>
+<circle class="success" cx="571.2" cy="204.6" r="4"/>
+<circle class="success" cx="811.9" cy="178.0" r="4"/>
+<polyline class="success measured" points="210.3,240.7 330.6,230.9 571.2,197.6 811.9,178.0"/>
+<circle class="success" cx="210.3" cy="240.7" r="4"/>
+<circle class="success" cx="330.6" cy="230.9" r="4"/>
+<circle class="success" cx="571.2" cy="197.6" r="4"/>
+<circle class="success" cx="811.9" cy="178.0" r="4"/>
+<polyline class="failure theory" points="210.3,443.4 330.6,416.9 571.2,363.8 811.9,310.6"/>
+<circle class="failure" cx="210.3" cy="443.4" r="4"/>
+<circle class="failure" cx="330.6" cy="416.9" r="4"/>
+<circle class="failure" cx="571.2" cy="363.8" r="4"/>
+<circle class="failure" cx="811.9" cy="310.6" r="4"/>
+<polyline class="failure measured" points="210.3,444.3 330.6,418.4 571.2,362.6 811.9,308.4"/>
+<circle class="failure" cx="210.3" cy="444.3" r="4"/>
+<circle class="failure" cx="330.6" cy="418.4" r="4"/>
+<circle class="failure" cx="571.2" cy="362.6" r="4"/>
+<circle class="failure" cx="811.9" cy="308.4" r="4"/>
+<line class="success theory" x1="100" y1="502" x2="132" y2="502"/>
+<text x="140" y="507">Successful · theory</text>
+<line class="success measured" x1="460" y1="502" x2="492" y2="502"/>
+<text x="500" y="507">Successful · measured</text>
+<line class="failure theory" x1="100" y1="524" x2="132" y2="524"/>
+<text x="140" y="529">Unsuccessful · theory</text>
+<line class="failure measured" x1="460" y1="524" x2="492" y2="524"/>
+<text x="500" y="529">Unsuccessful · measured</text>
+</svg>
