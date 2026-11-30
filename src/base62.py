@@ -18,6 +18,9 @@ def encode(n):
 
 
 def decode(s):
+    if not isinstance(s, str) or not s:
+        raise ValueError("Base62 input must be a non-empty string")
+
     num = 0
 
     for char in s:

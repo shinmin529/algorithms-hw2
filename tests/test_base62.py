@@ -26,6 +26,12 @@ class Base62Tests(unittest.TestCase):
         with self.assertRaises(ValueError):
             decode("0!")
 
+    def test_decode_rejects_empty_and_non_string_inputs(self):
+        for value in ("", None, 123):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    decode(value)
+
 
 if __name__ == "__main__":
     unittest.main()
