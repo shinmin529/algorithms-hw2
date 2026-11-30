@@ -1,5 +1,6 @@
 """Compare separate-chaining probe counts with theoretical expectations."""
 
+import csv
 import random
 from dataclasses import dataclass
 from pathlib import Path
@@ -9,18 +10,31 @@ from src.hash_table import HashTable
 
 SEED = 2026
 TRIALS = 10_000
-TARGET_CAPACITY = 512
-TARGET_LOAD_FACTORS = (0.125, 0.25, 0.5, 0.75)
+BUCKET_COUNT = 4093
+TARGET_LOAD_FACTORS = (0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4)
+CSV_PATH = Path(__file__).with_name("results.csv")
 GRAPH_PATH = Path(__file__).with_name("probe_costs.svg")
 
 
 @dataclass(frozen=True)
 class Measurement:
+    target_load_factor: float
     load_factor: float
+    entry_count: int
+    table_size: int
     theoretical_success: float
     measured_success: float
     theoretical_failure: float
     measured_failure: float
+
+
+class _FixedCapacityHashTable(HashTable):
+    def __init__(self):
+        super().__init__()
+        self._buckets = [None] * BUCKET_COUNT
+
+    def _resize(self):
+        """Keep the bucket count fixed for this experiment."""
 
 
 def _new_key(rng, prefix):
@@ -28,20 +42,12 @@ def _new_key(rng, prefix):
 
 
 def _make_table(keys):
-    table = HashTable()
+    table = _FixedCapacityHashTable()
     for key in keys:
         table.put(key, key)
 
-    filler_keys = []
-    filler_id = 0
-    while table.capacity < TARGET_CAPACITY:
-        key = f"filler-{filler_id}"
-        filler_id += 1
-        table.put(key, key)
-        filler_keys.append(key)
-
-    for key in filler_keys:
-        table.delete(key)
+    if table.capacity != BUCKET_COUNT:
+        raise AssertionError("Experiment table capacity changed")
 
     return table
 
@@ -82,15 +88,15 @@ def _measure(table, keys, rng):
 
 def run_experiment():
     rng = random.Random(SEED)
-    all_keys = []
-    while len(all_keys) < int(TARGET_CAPACITY * TARGET_LOAD_FACTORS[-1]):
-        key = _new_key(rng, "key")
-        if key not in all_keys:
-            all_keys.append(key)
+    maximum_entries = round(BUCKET_COUNT * TARGET_LOAD_FACTORS[-1])
+    all_keys = [
+        f"key-{index}-{rng.getrandbits(128):032x}"
+        for index in range(maximum_entries)
+    ]
 
     results = []
     for target_load in TARGET_LOAD_FACTORS:
-        entry_count = int(TARGET_CAPACITY * target_load)
+        entry_count = round(BUCKET_COUNT * target_load)
         keys = all_keys[:entry_count]
         table = _make_table(keys)
         actual_load = table.size / table.capacity
@@ -98,10 +104,13 @@ def run_experiment():
 
         results.append(
             Measurement(
+                target_load_factor=target_load,
                 load_factor=actual_load,
-                theoretical_success=1 + (table.size - 1) / (2 * table.capacity),
+                entry_count=table.size,
+                table_size=table.capacity,
+                theoretical_success=1 + actual_load / 2,
                 measured_success=measured_success,
-                theoretical_failure=table.size / table.capacity,
+                theoretical_failure=actual_load,
                 measured_failure=measured_failure,
             )
         )
@@ -109,12 +118,43 @@ def run_experiment():
     return results
 
 
+def _write_csv(results, output_path=CSV_PATH):
+    with output_path.open("w", newline="", encoding="utf-8") as output_file:
+        writer = csv.writer(output_file)
+        writer.writerow(
+            (
+                "target_load_factor",
+                "actual_load_factor",
+                "table_size",
+                "entry_count",
+                "theoretical_success",
+                "measured_success",
+                "theoretical_failure",
+                "measured_failure",
+            )
+        )
+        for result in results:
+            writer.writerow(
+                (
+                    result.target_load_factor,
+                    f"{result.load_factor:.6f}",
+                    result.table_size,
+                    result.entry_count,
+                    f"{result.theoretical_success:.6f}",
+                    f"{result.measured_success:.6f}",
+                    f"{result.theoretical_failure:.6f}",
+                    f"{result.measured_failure:.6f}",
+                )
+            )
+
+
 def _render_graph(results, output_path=GRAPH_PATH):
     width, height = 900, 560
     left, right, top, bottom = 90, 40, 45, 90
     plot_width = width - left - right
     plot_height = height - top - bottom
-    x_max = 0.8
+    x_min = TARGET_LOAD_FACTORS[0]
+    x_max = TARGET_LOAD_FACTORS[-1]
     values = [
         value
         for result in results
@@ -128,7 +168,7 @@ def _render_graph(results, output_path=GRAPH_PATH):
     y_max = max(2.0, max(values) * 1.15)
 
     def x_position(load_factor):
-        return left + load_factor / x_max * plot_width
+        return left + (load_factor - x_min) / (x_max - x_min) * plot_width
 
     def y_position(cost):
         return top + (y_max - cost) / y_max * plot_height
@@ -153,14 +193,13 @@ def _render_graph(results, output_path=GRAPH_PATH):
             f'<text x="{left-12}" y="{y+5:.1f}" text-anchor="end">{cost:.2f}</text>'
         )
 
-    for tick in range(5):
-        load = x_max * tick / 4
+    for load in (0.25, 1, 2, 3, 4):
         x = x_position(load)
         elements.append(
             f'<line class="grid" x1="{x:.1f}" y1="{top}" x2="{x:.1f}" y2="{height-bottom}"/>'
         )
         elements.append(
-            f'<text x="{x:.1f}" y="{height-bottom+24}" text-anchor="middle">{load:.2f}</text>'
+            f'<text x="{x:.1f}" y="{height-bottom+24}" text-anchor="middle">{load:g}</text>'
         )
 
     elements.extend(
@@ -210,19 +249,19 @@ def _render_graph(results, output_path=GRAPH_PATH):
 
 def main():
     results = run_experiment()
+    _write_csv(results)
     _render_graph(results)
 
     print(f"Seed: {SEED}; trials per search type and load factor: {TRIALS}")
-    print(
-        "Load factor | Successful (theory / measured) "
-        "| Unsuccessful (theory / measured)"
-    )
+    print("Target α | Actual α | Entries | Success (theory / measured) | Failure (theory / measured)")
     for result in results:
         print(
-            f"{result.load_factor:11.3f} | "
+            f"{result.target_load_factor:8g} | {result.load_factor:8.4f} | "
+            f"{result.entry_count:7d} | "
             f"{result.theoretical_success:8.3f} / {result.measured_success:8.3f} | "
-            f"{result.theoretical_failure:10.3f} / {result.measured_failure:8.3f}"
+            f"{result.theoretical_failure:8.3f} / {result.measured_failure:8.3f}"
         )
+    print(f"Results written to {CSV_PATH}")
     print(f"Graph written to {GRAPH_PATH}")
 
 
